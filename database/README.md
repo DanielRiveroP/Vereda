@@ -1,6 +1,6 @@
 # Base de datos de Vereda
 
-El modelo del apartado 9 de la Entrega 2 usa MySQL 8.4, InnoDB y UTF-8. Incluye nueve tablas y tres roles de aplicación. Los PDF titulados *Entrega 1: Anteproyecto* y *Entrega 2: Planificación y diseño* son enunciados de la asignatura. El modelo concreto figura en *Vereda · Entregable 2*.
+Vereda usa MySQL 8.4 con InnoDB y UTF-8. La base de datos reúne el catálogo de senderos, los perfiles de accesibilidad y la gestión de propuestas e incidencias.
 
 ## Crear y cargar la base de datos
 
@@ -16,7 +16,7 @@ El modelo del apartado 9 de la Entrega 2 usa MySQL 8.4, InnoDB y UTF-8. Incluye 
 
 Usa `schema.sql` para la instalación inicial. `seed.sql` es opcional, se ejecuta una sola vez sobre tablas vacías y usa identificadores fijos. Los nombres, correos, hashes de demostración y recorridos del ejemplo son para pruebas locales. La carga de ejemplo se hace en una transacción. Si falla desde Workbench, ejecuta `ROLLBACK;` antes de reintentar en esa sesión.
 
-Para el futuro backend, crea una cuenta de conexión dedicada desde una sesión de administración. Sustituye la contraseña del ejemplo por una local y guárdala fuera de Git.
+Crea una cuenta de conexión para la aplicación desde una sesión de administración. Sustituye la contraseña del ejemplo por una local y guárdala fuera de Git.
 
 ```sql
 CREATE USER 'vereda_app'@'localhost' IDENTIFIED BY 'SUSTITUIR_POR_UNA_CONTRASENA_LOCAL';
@@ -67,15 +67,15 @@ VALUES (1, 99999, 'Prueba', 'OTRO', 'Sendero inexistente', 'BAJA');
 - `inspeccion_tecnica` registra una revisión de una propuesta. Cada inspección referencia al administrador que la asigna y al técnico encargado. Pueden existir varias inspecciones por propuesta y las medidas son opcionales. Una inspección finalizada requiere fecha y valoración.
 - Las claves foráneas impiden borrar registros con referencias. Para conservar el historial se pueden desactivar usuarios y dar de baja senderos mediante sus estados.
 
-El apartado 8 sitúa el flujo de negocio en la capa de servicios. El futuro backend comprobará los roles y la titularidad de los datos, incluida la privacidad del perfil de accesibilidad. Al votar, deberá bloquear la fila de la propuesta, comprobar que sigue en votación y contar los votos dentro de la misma transacción, con una lectura que vea los votos confirmados. Al registrar el voto 50 se actualizará el estado a `EN_REVISION` en esa misma transacción. Antes de publicar se comprobarán la aprobación administrativa y una inspección técnica favorable. El cierre de una incidencia requerirá comprobar que la actuación solucionó el problema. El SQL permite cargar ejemplos de todos esos procesos directamente.
+Spring Boot se encargará de los permisos y de la privacidad de los perfiles de accesibilidad. El registro de un voto deberá bloquear la propuesta y, dentro de la misma transacción, comprobar que sigue en votación y contar los votos confirmados. Al llegar a 50, la propuesta pasará a `EN_REVISION`. Para publicar un sendero se requerirá la aprobación administrativa y una inspección técnica favorable. Para cerrar una incidencia, se comprobará que la actuación ha resuelto el problema.
 
-En el modelo, la pendiente se expresa en porcentaje y la anchura en metros. Las imágenes se representan mediante una ruta o URL. Los recorridos se guardan como JSON con estructura GeoJSON y coordenadas en orden longitud, latitud. El futuro servicio deberá comprobar la estructura geográfica. Las pantallas incluyen recuperación de contraseña, pero los documentos no detallan cómo persistirla, por lo que queda fuera de este esquema inicial.
+La pendiente se expresa en porcentaje y la anchura en metros. Las imágenes se guardan mediante una ruta o URL. Los recorridos se almacenan en formato GeoJSON, con la longitud antes de la latitud. La aplicación validará la estructura del recorrido.
 
-## Integración futura con Spring Data JPA
+## Integración con Spring Data JPA
 
 - Usa MySQL Connector/J y una URL como `jdbc:mysql://localhost:3306/vereda`. Configura `spring.datasource.username` y `spring.datasource.password` mediante variables de entorno.
 - Con Hibernate 6.6, mapea los identificadores `INT AUTO_INCREMENT` a `Integer` con `@GeneratedValue(strategy = GenerationType.IDENTITY)`. Usa `@EmbeddedId` en `Favorito` y `Voto` y `@MapsId` para sus asociaciones. El perfil puede usar una asociación `@OneToOne` con `@MapsId`.
 - Usa `@Enumerated(EnumType.STRING)` y constantes con los mismos nombres que los `ENUM` del esquema. Mapea `DECIMAL` a `BigDecimal`, `DATETIME` a `LocalDateTime` y las columnas booleanas opcionales a `Boolean`. Para `recorrido` se puede usar un `JsonNode` con Jackson y `@JdbcTypeCode(SqlTypes.JSON)`.
 - Tras ejecutar los scripts a mano, configura `spring.jpa.hibernate.ddl-auto=validate` y `spring.sql.init.mode=never`. Podrás comprobar el mapeo completo cuando existan las entidades Java. [Inicialización de bases de datos en Spring Boot](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
 
-Referencia para las restricciones y los tipos del esquema. [Manual de MySQL 8.4](https://dev.mysql.com/doc/refman/8.4/en/create-table.html)
+[Manual de MySQL 8.4](https://dev.mysql.com/doc/refman/8.4/en/create-table.html)
